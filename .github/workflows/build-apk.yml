@@ -11,13 +11,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unpack project zip if uploaded
+      - name: Unpack newest project zip if uploaded
         run: |
           if ls *.zip 1> /dev/null 2>&1; then
             mkdir -p _apk_src
-            for z in *.zip; do
-              unzip -o "$z" -d _apk_src
-            done
+            LATEST_ZIP=$(git log -1 --name-only --pretty=format: -- '*.zip' | head -n 1)
+            if [ -z "$LATEST_ZIP" ] || [ ! -f "$LATEST_ZIP" ]; then
+              LATEST_ZIP=$(ls -t *.zip | head -n 1)
+            fi
+            echo "Unpacking newest zip: $LATEST_ZIP"
+            unzip -o "$LATEST_ZIP" -d _apk_src
             FOUND=$(find _apk_src -name 'settings.gradle.kts' -print -quit)
           else
             FOUND=$(find . -name 'settings.gradle.kts' -print -quit)
